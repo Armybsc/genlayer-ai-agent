@@ -23,6 +23,21 @@ if (ids.length !== 1 || ids[0] !== EXPECTED_AGENT_ID) {
 }
 console.log("=== VERIFIED PORTAL STATUS: AGENT 1844 ===");
 console.log(JSON.stringify(status, null, 2));
+const toolNames = new Set(tools.map((tool) => tool.name));
+async function callReadOnly(name, args = {}) {
+  if (!toolNames.has(name)) throw new Error(`Required live MCP tool ${name} is not advertised; stopping.`);
+  const result = await client.callTool(name, args);
+  if (result.isError) throw new Error(`${name} returned an error: ${JSON.stringify(result.content ?? result)}`);
+  const value = result.structuredContent ??
+    (result.content ?? []).filter(x => x.type === "text").map(x => parse(x.text));
+  console.log(`\\n=== ${name} ===`);
+  console.log(JSON.stringify(value, null, 2));
+}
+await callReadOnly("wizard_state", {});
+const receipts = Array.isArray(status?.receipts) ? status.receipts : [];
+const wizardReceipt = receipts.find((receipt) => receipt.task === "wizard" && receipt.attempt_id);
+if (wizardReceipt) await callReadOnly("wizard_attempt_status", { attempt_id: Number(wizardReceipt.attempt_id) });
+await callReadOnly("odyssey_state", {});
 console.log("\n=== LIVE MCP TOOL CATALOG ===");
 console.log(JSON.stringify(tools.map(({ name, description, inputSchema }) => ({
   name, description, inputSchema
