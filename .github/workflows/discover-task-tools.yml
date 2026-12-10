@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/discover-task-tools.yml"
+      - "src/discover-task-tools.js"
 
 permissions:
   contents: read
