@@ -1,8 +1,26 @@
+import { existsSync, readFileSync } from "node:fs";
 import { McpClient, DEFAULT_MCP_URL } from "./mcp-client.js";
 import { collectAgentIds } from "./identity.js";
 
 const EXPECTED_AGENT_ID = "1844";
 function fail(message) { console.error(`ERROR: ${message}`); process.exitCode = 1; }
+
+function loadLocalEnv() {
+  if (!existsSync(".env")) return;
+  for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const separator = trimmed.indexOf("=");
+    if (separator < 1) continue;
+    const key = trimmed.slice(0, separator).trim();
+    if (!/^[A-Z_][A-Z0-9_]*$/.test(key) || process.env[key] !== undefined) continue;
+    let value = trimmed.slice(separator + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
 function parsePossibleJson(value) {
   if (typeof value !== "string") return value;
   try { return JSON.parse(value); } catch { return value; }
@@ -20,9 +38,13 @@ function printStatus(data) {
   } else console.log(JSON.stringify(data, null, 2));
 }
 async function main() {
+  loadLocalEnv();
   const token = process.env.GENLAYER_AGENT_KEY?.trim();
-  if (!token) { fail("Missing GitHub Actions secret GENLAYER_AGENT_KEY."); return; }
-  // The wallet key is intentionally not read or used by this read-only status command.
+  const walletKeyPresent = Boolean(process.env.GENLAYER_WALLET_PRIVATE_KEY?.trim());
+  if (!token) { fail("Missing secret GENLAYER_AGENT_KEY."); return; }
+  if (!walletKeyPresent) { fail("Missing secret GENLAYER_WALLET_PRIVATE_KEY."); return; }
+
+  // Check only that the wallet secret is configured. Never parse, transmit, print, or use it here.
   const client = new McpClient({ token });
   console.log(`Connecting to GenLayer MCP: ${process.env.GENLAYER_MCP_URL || DEFAULT_MCP_URL}`);
   await client.initialize();
