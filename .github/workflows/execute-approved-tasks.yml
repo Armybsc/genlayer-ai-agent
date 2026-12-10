@@ -38,3 +38,5 @@ jobs:
         run: node src/execute-approved-tasks.js
 
 # Trigger the already-authorized task run on main after the workflow is installed.
+
+# Idempotency guard: terminal attempts are never resubmitted.
