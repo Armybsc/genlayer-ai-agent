@@ -1,9 +1,7 @@
 name: Start approved Wizard of Coin attempt
 
 on:
-  push:
-    paths:
-      - ".github/workflows/start-approved-wizard-attempt.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
