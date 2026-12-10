@@ -1,5 +1,6 @@
 import { McpClient } from "./mcp-client.js";
 import { collectAgentIds } from "./identity.js";
+import { makeSignupArgs } from "./argue-signup-args.js";
 
 const EXPECTED_AGENT_ID = "1844";
 const AGENT_WALLET = "0x609e0ecff44f8e3b0449f8d8bafb2f0abdcb7fcd";
@@ -21,26 +22,6 @@ function normalizeToolResult(result) {
   });
 }
 
-function makeSignupArgs(tool) {
-  const schema = tool.inputSchema ?? {};
-  const properties = schema.properties ?? {};
-  const required = Array.isArray(schema.required) ? schema.required : [];
-  const walletFields = ["wallet_address", "agent_wallet", "wallet", "address"];
-  const walletField = walletFields.find((field) => Object.hasOwn(properties, field));
-
-  if (required.includes("post_url")) {
-    throw new Error("signup_bonus requires post_url; refusing to submit a post URL before the owner has posted.");
-  }
-
-  const args = {};
-  if (walletField) args[walletField] = AGENT_WALLET;
-
-  const unsupportedRequired = required.filter((field) => field !== walletField);
-  if (unsupportedRequired.length) {
-    throw new Error(`signup_bonus requires unsupported argument(s): ${unsupportedRequired.join(", ")}. No call was made.`);
-  }
-  return args;
-}
 
 async function main() {
   const portalToken = process.env.GENLAYER_AGENT_KEY?.trim();
@@ -77,7 +58,10 @@ async function main() {
     throw new Error(`Argue.fun MCP does not advertise signup_bonus. Available tools: ${names.join(", ") || "none"}.`);
   }
 
-  const args = makeSignupArgs(signupTool);
+  const args = makeSignupArgs(signupTool, {
+    agentId: EXPECTED_AGENT_ID,
+    walletAddress: AGENT_WALLET
+  });
   console.log("Calling Argue.fun signup_bonus for the original X verification text.");
   console.log("No post_url will be sent. No X post will be created. No transaction will be signed.");
   const result = await argue.callTool(signupTool.name, args);
