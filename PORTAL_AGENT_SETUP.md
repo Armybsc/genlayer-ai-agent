@@ -21,7 +21,7 @@ Never paste either value into chat or commit it to Git.
 
 The CLI connects to:
 
-`https://portal-admin.genlayer.foundation/api/v1/agents/mcp/`
+`https://points-admin.genlayer.foundation/api/v1/agents/mcp/`
 
 It initializes the MCP session, discovers the live tool list, finds `portal_status`, and calls it with empty arguments. It stops unless the returned `agent.id` is exactly `1844`.
 
