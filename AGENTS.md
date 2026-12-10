@@ -4,7 +4,7 @@
 
 - Use the existing GenLayer Portal profile **1844 only**.
 - Never request, create, register, or switch to another agent profile, wallet, or key.
-- Use the authenticated MCP endpoint: https://points-admin.genlayer.foundation/api/v1/agents/mcp/
+- Use the authenticated MCP endpoint: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
 - Authenticate MCP requests with the runtime secret `GENLAYER_AGENT_KEY` as a Bearer token.
 - The existing wallet secret is named `GENLAYER_WALLET_PRIVATE_KEY`. Never print, echo, log, commit, or ask the owner to paste its value.
 - At the start of every work session, discover live MCP tools and call `portal_status` with empty arguments. Confirm the returned `agent.id` is exactly `1844`. If missing or different, stop before any task action.
