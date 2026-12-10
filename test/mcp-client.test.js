@@ -25,7 +25,7 @@ test("refuses cross-host redirects without forwarding credentials", async () => 
       calls += 1;
       return new Response(null, {
         status: 301,
-        headers: { Location: "https://portal-admin.genlayer.foundation/api/v1/agents/mcp/" }
+        headers: { Location: "https://untrusted.example.test/api/v1/agents/mcp/" }
       });
     }
   });
