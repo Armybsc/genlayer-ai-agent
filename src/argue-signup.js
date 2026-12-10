@@ -87,9 +87,9 @@ async function main() {
   }
 
   const output = normalizeToolResult(result);
-  console.log("\\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
+  console.log("\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
   console.log(typeof output === "string" ? output : JSON.stringify(output, null, 2));
-  console.log("\\n===== END ARGUE.FUN OUTPUT =====");
+  console.log("\n===== END ARGUE.FUN OUTPUT =====");
 }
 
 main().catch((error) => {
