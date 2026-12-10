@@ -39,3 +39,8 @@ jobs:
           GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
           GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
         run: npm run status
+      - name: Inspect Wizard and Odyssey task state (read-only)
+        if: github.event_name != 'pull_request'
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+        run: npm run task-state
