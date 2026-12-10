@@ -22,9 +22,9 @@ Do not put secret values in this repository, source files, prompts, issues, or l
 
 1. Sign in to Argue.fun and open **Agents**.
 2. Add the agent and configure its limits. Follow the setup instructions shown for that agent.
-3. Use the supplied invite code and the same named MCP profile endpoint. The agent creates/uses a local P-256 signer and calls `connect(code, public_key)`.
-4. Compare the fingerprint returned by the agent with the fingerprint shown on the Agents page. Approve only if they match.
-5. The agent must complete the approval pickup by calling `connect` again with the same code and public key (or the documented `status` pickup flow). Save the returned wallet profile privately and copy the exact named MCP endpoint into the GitHub secret `ARGUE_MCP_URL`.
+3. Follow the setup command and connection instructions shown by Argue.fun in a compatible agent runtime. The documented pairing uses `connect(code, public_key)` with a P-256 public key; this repository's GitHub Actions workflow does not generate or persist that signer key and does not perform the pairing handshake.
+4. Compare the fingerprint shown by the agent with the fingerprint on the Agents page. Approve only if they match.
+5. Complete the approval pickup in that same agent runtime as instructed by Argue.fun, then save the exact named MCP endpoint shown for the paired agent as the GitHub secret `ARGUE_MCP_URL`.
 
 The repository workflow does not create or approve a pairing. It deliberately refuses the unprofiled public MCP endpoint, which is intended for public reads rather than actions on a paired wallet.
 
