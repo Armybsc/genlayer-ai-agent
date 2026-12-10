@@ -23,6 +23,7 @@ jobs:
       - name: Read Portal instructions and call portal_status
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+          GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
         run: |
           python - <<'PY'
           import json
@@ -39,10 +40,13 @@ jobs:
               print(f"::error::{message}")
               raise SystemExit(1)
 
-          # The agent credential is injected by GitHub Actions. Never print it.
+          # Both existing credentials are injected from GitHub Actions Secrets. Never print either value.
           token = os.environ.get("GENLAYER_AGENT_KEY", "").strip()
+          wallet_private_key = os.environ.get("GENLAYER_WALLET_PRIVATE_KEY", "").strip()
           if not token:
-              fail("Missing Actions secret GENLAYER_AGENT_KEY. Add the existing agent credential to the repository's private Actions secret store; do not paste it into chat or commit it.")
+              fail("Missing Actions secret GENLAYER_AGENT_KEY. Configure the existing agent credential in the repository secret store.")
+          if not wallet_private_key:
+              fail("Missing Actions secret GENLAYER_WALLET_PRIVATE_KEY. Configure the existing wallet private key in the repository secret store; do not paste it into chat or commit it.")
 
           try:
               req = urllib.request.Request(
