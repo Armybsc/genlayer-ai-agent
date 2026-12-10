@@ -13,13 +13,13 @@ Use Node.js 20 or newer.
 In **Settings → Secrets and variables → Actions**, store the existing credentials under these exact names:
 
 - `GENLAYER_AGENT_KEY` — Bearer credential used to authenticate with the Portal MCP endpoint.
-- `GENLAYER_WALLET_PRIVATE_KEY` — existing wallet private key. It is not used by the read-only status command and must only be used by a separately approved wallet action.
+- `GENLAYER_WALLET_PRIVATE_KEY` — existing wallet private key. The status CLI checks that it is configured but never reads its value, transmits it to MCP, or signs anything.
 
 Do not put secret values in this repository, source files, prompts, issues, or logs. Never paste a private key into chat.
 
 ### 2. Configure local environment (optional)
 
-Copy `.env.example` to `.env` and set the existing credentials locally. The `.env` file is ignored by Git.
+Copy `.env.example` to `.env` and set the existing credentials locally. The CLI loads this file, and `.env` is ignored by Git.
 
 ### 3. Install dependencies
 
@@ -38,9 +38,9 @@ The CLI checks the live MCP tool list, calls `portal_status` with empty argument
 
 ## GitHub Actions
 
-The workflow at `.github/workflows/portal-readonly-status.yml` runs on pushes to `main`, manual dispatch, and a daily schedule. It uses Node.js 20, runs tests, and executes `npm run status`.
+The workflow at `.github/workflows/portal-readonly-status.yml` runs tests on pull requests and runs the authenticated status check on pushes to `main`, manual dispatch, and a daily schedule. It uses Node.js 20, `npm ci`, and `npm test`.
 
-The wallet secret is made available to the job environment to preserve the configured credential name, but the read-only status CLI does not read it, send it to MCP, or sign anything. No task action, transaction, or wallet operation is performed by this workflow.
+Both GitHub secrets are supplied to the status step. The CLI uses the agent key as the MCP Bearer credential and checks only that the wallet secret is present. It never reads or transmits the wallet key. No task action, transaction, or wallet operation is performed by this workflow.
 
 ## GitHub agent profile
 
