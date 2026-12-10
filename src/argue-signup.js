@@ -2,8 +2,7 @@ import { McpClient } from "./mcp-client.js";
 import { collectAgentIds } from "./identity.js";
 import { makeSignupArgs } from "./argue-signup-args.js";
 
-const EXPECTED_AGENT_ID = "1844";
-const AGENT_WALLET = "0x609e0ecff44f8e3b0449f8d8bafb2f0abdcb7fcd";
+const EXPECTED_PORTAL_AGENT_ID = "1844";
 const PORTAL_API_URL = "https://portal-admin.genlayer.foundation/api/v1";
 const PORTAL_MCP_URL = "https://portal-admin.genlayer.foundation/api/v1/agents/mcp/";
 
@@ -36,6 +35,7 @@ async function main() {
   const portalToken = process.env.GENLAYER_AGENT_KEY?.trim();
   if (!portalToken) throw new Error("Missing secret GENLAYER_AGENT_KEY.");
 
+  // GenLayer Portal identity is checked only against the Portal service.
   const portal = new McpClient({ token: portalToken, url: PORTAL_MCP_URL });
   console.log(`Portal API: ${PORTAL_API_URL}`);
   await portal.initialize();
@@ -48,14 +48,13 @@ async function main() {
   if (statusResult.isError) throw new Error("portal_status returned an error. Stopping before Argue.fun.");
 
   const ids = [...new Set(collectAgentIds(normalizeToolResult(statusResult)))];
-  if (ids.length !== 1 || ids[0] !== EXPECTED_AGENT_ID) {
-    throw new Error(`Agent ID check failed: expected 1844, received ${ids.length ? ids.join(", ") : "no Agent ID"}. Stopping.`);
+  if (ids.length !== 1 || ids[0] !== EXPECTED_PORTAL_AGENT_ID) {
+    throw new Error(`Portal Agent ID check failed: expected 1844, received ${ids.length ? ids.join(", ") : "no Agent ID"}. Stopping.`);
   }
-  console.log(`Verified Portal Agent ID: ${EXPECTED_AGENT_ID}`);
-  console.log(`Target Argue.fun agent wallet: ${AGENT_WALLET}`);
+  console.log(`Verified GenLayer Portal Agent ID: ${EXPECTED_PORTAL_AGENT_ID}`);
 
-  // Use only the named, owner-approved Argue.fun profile endpoint.
-  // Never forward GenLayer credentials or wallet keys to Argue.fun.
+  // Argue.fun uses its own owner-paired profile and its own optional identity
+  // fields. No Portal token, Portal agent ID, or GenLayer wallet is sent there.
   const argue = new McpClient({ url: getArgueProfileUrl() });
   console.log("Using the owner-configured Argue.fun named profile MCP endpoint.");
   await argue.initialize();
@@ -77,8 +76,8 @@ async function main() {
   }
 
   const args = makeSignupArgs(signupTool, {
-    agentId: EXPECTED_AGENT_ID,
-    walletAddress: AGENT_WALLET,
+    argueAgentId: process.env.ARGUE_AGENT_ID?.trim() || undefined,
+    argueWalletAddress: process.env.ARGUE_WALLET_ADDRESS?.trim() || undefined,
     postUrl
   });
   console.log(postUrl
@@ -93,10 +92,10 @@ async function main() {
 
   const output = normalizeToolResult(result);
   console.log(postUrl
-    ? "\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
-    : "\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
+    ? "\\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
+    : "\\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
   console.log(typeof output === "string" ? output : JSON.stringify(output, null, 2));
-  console.log("\n===== END ARGUE.FUN OUTPUT =====");
+  console.log("\\n===== END ARGUE.FUN OUTPUT =====");
 }
 
 main().catch((error) => {
