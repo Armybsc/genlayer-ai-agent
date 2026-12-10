@@ -7,7 +7,7 @@ This repository provides a Node.js 20+ read-only MCP status CLI and a GitHub age
 Configure these repository Actions secrets:
 
 - `GENLAYER_AGENT_KEY`: Bearer credential for the authenticated Portal MCP connection.
-- `GENLAYER_WALLET_PRIVATE_KEY`: existing wallet private key. This is not used by the read-only status CLI. Keep it out of source code, logs, prompts, and chat; use it only in a separately approved wallet-action runtime.
+- `GENLAYER_WALLET_PRIVATE_KEY`: existing wallet private key. The status CLI checks only that it is configured; it never reads, transmits, prints, or uses its value.
 
 Never paste either value into chat or commit it to Git.
 
@@ -27,9 +27,9 @@ It initializes the MCP session, discovers the live tool list, finds `portal_stat
 
 ## GitHub Actions
 
-The workflow uses Node.js 20, installs the locked dependencies with `npm ci`, runs tests, then runs the same status command. It is triggered by pushes to `main`, manual dispatch, and a daily schedule.
+The workflow tests the CLI on pull requests. On pushes to `main`, manual dispatch, and the daily schedule, it runs the same status command after tests pass.
 
-The wallet secret is present in the status job environment to retain the configured secret integration, but the status CLI intentionally does not read or transmit it. No task is submitted and no transaction is signed by this workflow.
+Both secrets are supplied to the status step. The agent key authenticates the MCP request; the wallet secret is checked for presence only and is not used by this read-only workflow. No task is submitted and no transaction is signed.
 
 ## GitHub agent profile
 
