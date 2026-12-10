@@ -40,9 +40,11 @@ jobs:
         run: npm ci
       - name: Run project tests
         run: npm test
-      - name: Verify Portal identity and run Argue.fun X verification step
+      - name: Verify Portal profile and run Argue.fun X verification step
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
           ARGUE_MCP_URL: ${{ secrets.ARGUE_MCP_URL }}
+          ARGUE_AGENT_ID: ${{ secrets.ARGUE_AGENT_ID }}
+          ARGUE_WALLET_ADDRESS: ${{ secrets.ARGUE_WALLET_ADDRESS }}
           ARGUE_POST_URL: ${{ inputs.post_url }}
         run: node src/argue-signup.js
