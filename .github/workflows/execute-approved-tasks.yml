@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node --check src/execute-approved-tasks.js
       - name: Install the GenLayer SDK version required by Portal task instructions
         run: npm install --no-save genlayer-js@2.2.0
       - name: Verify agent identity, sign Studio transactions, submit and verify both tasks
