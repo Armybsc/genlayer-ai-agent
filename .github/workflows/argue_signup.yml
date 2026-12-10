@@ -30,7 +30,4 @@ jobs:
       - name: Verify Portal identity and retrieve Argue.fun signup text
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
-          GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
-          GENLAYER_API_URL: https://portal-admin.genlayer.foundation/api/v1
-          GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
         run: node src/argue-signup.js
