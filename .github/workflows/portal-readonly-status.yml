@@ -1,0 +1,170 @@
+name: Portal read-only status
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-readonly-status-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  portal-status:
+    name: Verify Portal agent and show status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch Portal skill.md and call portal_status
+        env:
+          PORTAL_MCP_URL: ${{ secrets.PORTAL_MCP_URL }}
+          PORTAL_MCP_TOKEN: ${{ secrets.PORTAL_MCP_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+          import urllib.error
+
+          SKILL_URL = "https://portal-admin.genlayer.foundation/skill.md"
+          EXPECTED_AGENT_ID = 1844
+
+          def fail(message):
+              print(f"::error::{message}")
+              raise SystemExit(1)
+
+          # Fetch and display the skill file. Never dump request headers or environment.
+          try:
+              req = urllib.request.Request(SKILL_URL, headers={"User-Agent": "genlayer-portal-readonly/1.0"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  skill = response.read().decode("utf-8")
+          except Exception as exc:
+              fail(f"Unable to fetch Portal skill.md: {type(exc).__name__}: {exc}")
+
+          if not skill.strip():
+              fail("Portal skill.md was empty.")
+          print("===== portal-admin.genlayer.foundation/skill.md =====")
+          print(skill)
+          print("===== end skill.md =====")
+
+          mcp_url = os.environ.get("PORTAL_MCP_URL", "").strip()
+          token = os.environ.get("PORTAL_MCP_TOKEN", "").strip()
+          if not mcp_url:
+              fail("Missing Actions secret PORTAL_MCP_URL. Configure it with the official Portal MCP Streamable HTTP endpoint.")
+          if not mcp_url.startswith("https://"):
+              fail("PORTAL_MCP_URL must use HTTPS.")
+
+          headers = {
+              "Content-Type": "application/json",
+              "Accept": "application/json, text/event-stream",
+              "User-Agent": "genlayer-portal-readonly/1.0",
+          }
+          if token:
+              headers["Authorization"] = "Bearer " + token
+
+          session_id = None
+          request_id = 0
+
+          def rpc(method, params=None, notification=False):
+              global session_id, request_id
+              payload = {"jsonrpc": "2.0", "method": method}
+              if params is not None:
+                  payload["params"] = params
+              if not notification:
+                  request_id += 1
+                  payload["id"] = request_id
+              h = dict(headers)
+              if session_id:
+                  h["Mcp-Session-Id"] = session_id
+              data = json.dumps(payload).encode()
+              req = urllib.request.Request(mcp_url, data=data, headers=h, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      sid = response.headers.get("Mcp-Session-Id")
+                      if sid:
+                          session_id = sid
+                      body = response.read().decode("utf-8")
+              except urllib.error.HTTPError as exc:
+                  # Do not print response headers; error bodies may contain sensitive server data.
+                  fail(f"MCP {method} failed with HTTP {exc.code}.")
+              except Exception as exc:
+                  fail(f"MCP {method} failed: {type(exc).__name__}: {exc}")
+              if notification:
+                  return {}
+              if not body.strip():
+                  fail(f"MCP {method} returned an empty response.")
+              # Streamable HTTP may return either JSON or an SSE event stream.
+              if body.lstrip().startswith("data:"):
+                  events = [line[5:].strip() for line in body.splitlines() if line.startswith("data:")]
+                  parsed = None
+                  for event in events:
+                      if event and event != "[DONE]":
+                          try:
+                              candidate = json.loads(event)
+                              if candidate.get("id") == request_id:
+                                  parsed = candidate
+                          except json.JSONDecodeError:
+                              continue
+                  if parsed is None:
+                      fail(f"MCP {method} returned no matching JSON-RPC response.")
+                  result = parsed
+              else:
+                  try:
+                      result = json.loads(body)
+                  except json.JSONDecodeError:
+                      fail(f"MCP {method} returned an invalid JSON-RPC response.")
+              if result.get("error"):
+                  fail(f"MCP {method} returned JSON-RPC error: {result['error'].get('message', 'unknown error')}")
+              return result.get("result", {})
+
+          rpc("initialize", {
+              "protocolVersion": "2025-03-26",
+              "capabilities": {},
+              "clientInfo": {"name": "genlayer-portal-readonly-workflow", "version": "1.0.0"}
+          })
+          rpc("notifications/initialized", notification=True)
+          listing = rpc("tools/list")
+          tools = listing.get("tools", [])
+          if not any(t.get("name") == "portal_status" for t in tools):
+              fail("MCP server does not advertise the required portal_status tool.")
+
+          # Only invoke the read-only status method. No attempt, submit, sign, or transaction method is called.
+          status_result = rpc("tools/call", {
+              "name": "portal_status",
+              "arguments": {}
+          })
+          if status_result.get("isError"):
+              fail("portal_status reported an error.")
+
+          def find_agent_ids(value):
+              found = []
+              if isinstance(value, dict):
+                  for key, item in value.items():
+                      if key in ("agent_id", "agentId"):
+                          found.append(item)
+                      else:
+                          found.extend(find_agent_ids(item))
+              elif isinstance(value, list):
+                  for item in value:
+                      found.extend(find_agent_ids(item))
+              return found
+
+          agent_ids = find_agent_ids(status_result)
+          normalized = {str(x) for x in agent_ids}
+          if normalized != {str(EXPECTED_AGENT_ID)}:
+              fail("Agent ID verification failed: portal_status must report Agent ID 1844 exactly; status data will not be published.")
+
+          print("===== portal_status (Agent ID 1844 verified) =====")
+          structured = status_result.get("structuredContent")
+          if structured is not None:
+              print(json.dumps(structured, indent=2, ensure_ascii=False))
+          else:
+              for item in status_result.get("content", []):
+                  if item.get("type") == "text":
+                      print(item.get("text", ""))
+          print("===== end portal_status =====")
+          PY
