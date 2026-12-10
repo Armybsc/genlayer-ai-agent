@@ -9,6 +9,7 @@
   "scripts": {
     "status": "node src/status.js",
     "test": "node --test",
-    "task-state": "node src/task-state.js"
+    "task-state": "node src/task-state.js",
+    "wizard-start-approved": "node src/start-wizard-attempt.js"
   }
 }

@@ -1,0 +1,36 @@
+name: Start approved Wizard of Coin attempt
+
+on:
+  push:
+    paths:
+      - ".github/workflows/start-approved-wizard-attempt.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genlayer-wizard-agent-1844
+  cancel-in-progress: false
+
+jobs:
+  start-approved-attempt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Verify saved Portal profile 1844
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+          GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
+          GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
+        run: npm run status
+      - name: Create the owner-approved Wizard attempt (no signing)
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+        run: npm run wizard-start-approved
