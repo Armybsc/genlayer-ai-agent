@@ -91,7 +91,7 @@ export class McpClient {
     if (!body.trim()) throw new McpError(`MCP ${method} returned an empty response.`);
 
     let message;
-    if (body.trimStart().startsWith("data:") || body.includes("\\nevent:") || body.includes("\\ndata:")) {
+    if (body.trimStart().startsWith("data:") || body.includes("\nevent:") || body.includes("\ndata:")) {
       message = parseSse(body, payload.id);
     } else {
       try {
