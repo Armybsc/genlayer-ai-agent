@@ -29,7 +29,11 @@ Official source: https://github.com/genlayerlabs/skills
 
 Portal connection prompts and wallet-linking instructions are account-specific. Do not commit them to this repository.
 
-## 3. Run tasks safely
+## 3. Portal setup guide
+
+See [PORTAL_AGENT_SETUP.md](./PORTAL_AGENT_SETUP.md) for the verified connection sequence, wallet-linking precautions, and an explanation of why the suggested GitHub Secrets are not yet used by any workflow.
+
+## 4. Run tasks safely
 
 - Ask the agent to list the currently available Portal tasks and explain their requirements before acting.
 - Prefer free tasks and read the reward, eligibility, and submission rules.
