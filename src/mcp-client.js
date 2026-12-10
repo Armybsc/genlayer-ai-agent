@@ -30,8 +30,7 @@ function parseSse(body, expectedId) {
 
 export class McpClient {
   constructor({ token, url = process.env.GENLAYER_MCP_URL || DEFAULT_MCP_URL, fetchImpl = fetch }) {
-    if (!token) throw new McpError("Missing GENLAYER_AGENT_KEY.");
-    this.token = token;
+    this.token = token?.trim() || undefined;
     this.url = url;
     this.fetchImpl = fetchImpl;
     this.sessionId = undefined;
@@ -45,12 +44,12 @@ export class McpClient {
     if (!notification) payload.id = ++this.requestId;
 
     const headers = {
-      Authorization: `Bearer ${this.token}`,
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": this.protocolVersion,
       "User-Agent": "genlayer-ai-agent/1.0"
     };
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
     if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
 
     let response;
@@ -67,24 +66,24 @@ export class McpClient {
         });
         if (![301, 302, 303, 307, 308].includes(response.status)) break;
         const location = response.headers.get("Location");
-        if (!location) throw new McpError("GenLayer MCP endpoint returned a redirect without a Location header.");
+        if (!location) throw new McpError("MCP endpoint returned a redirect without a Location header.");
         const nextUrl = new URL(location, requestUrl);
         if (nextUrl.origin !== configuredOrigin) {
           throw new McpError(`MCP endpoint redirects to ${nextUrl.hostname}; refusing to forward credentials to a different host.`);
         }
-        if (attempt === 2) throw new McpError("GenLayer MCP endpoint exceeded the same-host redirect limit.");
+        if (attempt === 2) throw new McpError("MCP endpoint exceeded the same-host redirect limit.");
         requestUrl = nextUrl.toString();
       }
     } catch (error) {
       if (error instanceof McpError) throw error;
-      throw new McpError(`Unable to reach GenLayer MCP endpoint: ${error.name || "NetworkError"}.`);
+      throw new McpError(`Unable to reach MCP endpoint: ${error.name || "NetworkError"}.`);
     }
 
     const newSessionId = response.headers.get("Mcp-Session-Id");
     if (newSessionId) this.sessionId = newSessionId;
 
     if (!response.ok) {
-      throw new McpError(`GenLayer MCP returned HTTP ${response.status} for ${method}.`, response.status);
+      throw new McpError(`MCP server returned HTTP ${response.status} for ${method}.`, response.status);
     }
     if (notification || response.status === 202 || response.status === 204) return {};
 
