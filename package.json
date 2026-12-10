@@ -1,0 +1,13 @@
+{
+  "name": "genlayer-ai-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "status": "node src/status.js",
+    "test": "node --test"
+  }
+}
