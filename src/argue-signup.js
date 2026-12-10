@@ -27,7 +27,7 @@ function getArgueProfileUrl() {
   let url;
   try { url = new URL(raw); } catch { throw new Error("ARGUE_MCP_URL is not a valid URL."); }
   if (url.protocol !== "https:" || url.hostname !== "api.argue.fun" || url.pathname !== "/mcp" || !url.searchParams.get("profile")) {
-    throw new Error("ARGUE_MCP_URL must be the HTTPS named profile endpoint copied from Argue.fun Agents (api.argue.fun/mcp?profile=...). The unprofiled public MCP endpoint is read-only for this workflow.");
+    throw new Error("ARGUE_MCP_URL must be the HTTPS named profile endpoint copied from Argue.fun Agents (api.argue.fun/mcp?profile=...). The unprofiled public MCP endpoint is not accepted for this wallet workflow.");
   }
   return url.toString();
 }
@@ -36,7 +36,6 @@ async function main() {
   const portalToken = process.env.GENLAYER_AGENT_KEY?.trim();
   if (!portalToken) throw new Error("Missing secret GENLAYER_AGENT_KEY.");
 
-  // Step 1: authenticate only to GenLayer Portal and verify the configured agent identity.
   const portal = new McpClient({ token: portalToken, url: PORTAL_MCP_URL });
   console.log(`Portal API: ${PORTAL_API_URL}`);
   await portal.initialize();
@@ -55,7 +54,7 @@ async function main() {
   console.log(`Verified Portal Agent ID: ${EXPECTED_AGENT_ID}`);
   console.log(`Target Argue.fun agent wallet: ${AGENT_WALLET}`);
 
-  // Step 2: use only the named, owner-approved Argue.fun profile endpoint.
+  // Use only the named, owner-approved Argue.fun profile endpoint.
   // Never forward GenLayer credentials or wallet keys to Argue.fun.
   const argue = new McpClient({ url: getArgueProfileUrl() });
   console.log("Using the owner-configured Argue.fun named profile MCP endpoint.");
@@ -94,10 +93,10 @@ async function main() {
 
   const output = normalizeToolResult(result);
   console.log(postUrl
-    ? "\\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
-    : "\\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
+    ? "\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
+    : "\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
   console.log(typeof output === "string" ? output : JSON.stringify(output, null, 2));
-  console.log("\\n===== END ARGUE.FUN OUTPUT =====");
+  console.log("\n===== END ARGUE.FUN OUTPUT =====");
 }
 
 main().catch((error) => {
