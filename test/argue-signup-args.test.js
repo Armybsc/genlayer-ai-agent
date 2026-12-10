@@ -34,5 +34,5 @@ test("fails closed when post_url is required but the owner has not supplied it",
 
 test("fails closed on unknown required arguments", () => {
   const tool = { inputSchema: { properties: { agent_id: { type: "string" }, nonce: { type: "string" } }, required: ["agent_id", "nonce"] } };
-  assert.throws(() => makeSignupArgs(tool, identity), /unsupported argument\(s\): nonce/);
+  assert.throws(() => makeSignupArgs(tool, identity), /unsupported argument\\(s\\): nonce/);
 });
