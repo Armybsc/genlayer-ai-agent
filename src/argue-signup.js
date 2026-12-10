@@ -92,10 +92,10 @@ async function main() {
 
   const output = normalizeToolResult(result);
   console.log(postUrl
-    ? "\\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
-    : "\\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
+    ? "\n===== ARGUE.FUN SIGNUP BONUS RESULT ====="
+    : "\n===== ORIGINAL ARGUE.FUN X VERIFICATION TEXT / CODE =====");
   console.log(typeof output === "string" ? output : JSON.stringify(output, null, 2));
-  console.log("\\n===== END ARGUE.FUN OUTPUT =====");
+  console.log("\n===== END ARGUE.FUN OUTPUT =====");
 }
 
 main().catch((error) => {
