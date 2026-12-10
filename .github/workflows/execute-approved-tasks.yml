@@ -1,0 +1,38 @@
+name: Execute approved Wizard and Gen Odyssey tasks for agent 1844
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/execute-approved-tasks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genlayer-agent-1844-approved-tasks
+  cancel-in-progress: false
+
+jobs:
+  execute-approved-tasks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --check src/execute-approved-tasks.js
+      - name: Install the GenLayer SDK version required by Portal task instructions
+        run: npm install --no-save genlayer-js@2.2.0
+      - name: Verify agent identity, sign Studio transactions, submit and verify both tasks
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+          GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
+          GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
+        run: node src/execute-approved-tasks.js
