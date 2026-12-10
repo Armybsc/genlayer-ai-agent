@@ -1,5 +1,5 @@
 const DEFAULT_MCP_URL =
-  "https://portal-admin.genlayer.foundation/api/v1/agents/mcp/";
+  "https://points-admin.genlayer.foundation/api/v1/agents/mcp/";
 
 export class McpError extends Error {
   constructor(message, statusCode) {
