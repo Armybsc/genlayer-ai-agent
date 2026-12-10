@@ -1,0 +1,36 @@
+name: Argue.fun signup verification text
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: argue-fun-signup-verification
+  cancel-in-progress: false
+
+jobs:
+  signup-verification:
+    name: Retrieve original Argue.fun X verification text
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run project tests
+        run: npm test
+      - name: Verify Portal identity and retrieve Argue.fun signup text
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+          GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
+          GENLAYER_API_URL: https://portal-admin.genlayer.foundation/api/v1
+          GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
+        run: node src/argue-signup.js
