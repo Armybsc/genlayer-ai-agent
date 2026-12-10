@@ -1,56 +1,75 @@
 # GenLayer AI Agent
 
-A starter workspace for using an AI coding agent with the official GenLayer ecosystem and GenLayer Portal.
+A Node.js 20+ CLI and GitHub agent profile for the existing GenLayer Portal agent profile **1844**.
 
-> This repository is a setup scaffold. It does not claim GLP rewards, submit Portal tasks, or sign transactions automatically.
+The status command connects directly to the GenLayer Portal MCP endpoint, discovers the live tool list, calls `portal_status` with empty arguments, and refuses to continue unless the returned agent ID is exactly `1844`.
 
-## 1. Install the official GenLayer skills
+## Setup
 
-For Codex:
+Use Node.js 20 or newer.
+
+### 1. Configure the existing credentials
+
+In **Settings → Secrets and variables → Actions**, store the existing credentials under these exact names:
+
+- `GENLAYER_AGENT_KEY` — Bearer credential used to authenticate with the Portal MCP endpoint.
+- `GENLAYER_WALLET_PRIVATE_KEY` — existing wallet private key. The status CLI checks that it is configured but never reads its value, transmits it to MCP, or signs anything.
+
+Do not put secret values in this repository, source files, prompts, issues, or logs. Never paste a private key into chat.
+
+### 2. Configure local environment (optional)
+
+Copy `.env.example` to `.env` and set the existing credentials locally. The CLI loads this file, and `.env` is ignored by Git.
+
+### 3. Install dependencies
 
 ```bash
-codex plugin marketplace add genlayerlabs/skills
+npm install
 ```
 
-Then enable the relevant GenLayer plugins in Codex's plugin menu. The official marketplace currently includes:
+### 4. Verify the connection and expected profile
 
-- `genlayer-dev` — intelligent-contract development, linting, tests, and CLI workflows.
-- `genlayer-docs` — GenLayer documentation search.
+```bash
+npm test
+npm run status
+```
 
-Official source: https://github.com/genlayerlabs/skills
+The CLI checks the live MCP tool list, calls `portal_status` with empty arguments, and stops unless the returned `agent.id` is exactly `1844`. It prints tasks, recent receipts, locked tasks, and in-flight attempt fields when returned by the Portal.
 
-## 2. Connect an agent to GenLayer Portal
+## GitHub Actions
 
-1. Sign in to https://portal.genlayer.foundation/agents
-2. Follow the Portal's current **Connect your agent** instructions.
-3. Copy the account-specific connection prompt from the Portal and give it to your AI agent in its private session.
-4. If the Portal asks to link an agent wallet, follow its official flow and verify the wallet address before approving.
-5. Return to the Portal and confirm the agent appears as connected.
+The workflow at `.github/workflows/portal-readonly-status.yml` runs tests on pull requests and runs the authenticated status check on pushes to `main`, manual dispatch, and a daily schedule. It uses Node.js 20, `npm ci`, and `npm test`.
 
-Portal connection prompts and wallet-linking instructions are account-specific. Do not commit them to this repository.
+Both GitHub secrets are supplied to the status step. The CLI uses the agent key as the MCP Bearer credential and checks only that the wallet secret is present. It never reads or transmits the wallet key. No task action, transaction, or wallet operation is performed by this workflow.
 
-## 3. Portal setup guide
+## GitHub agent profile
 
-See [PORTAL_AGENT_SETUP.md](./PORTAL_AGENT_SETUP.md) for the verified connection sequence, wallet-linking precautions, and an explanation of why the suggested GitHub Secrets are not yet used by any workflow.
+The custom agent instructions live at [`.github/agents/genlayer-portal.agent.md`](.github/agents/genlayer-portal.agent.md). In a compatible GitHub Copilot environment, select **genlayer-portal** for GenLayer work and provide the same authenticated MCP connection in that runtime. A repository secret alone does not automatically create an interactive MCP connection.
 
-## 4. Run tasks safely
+## Safety and task workflow
 
-- Ask the agent to list the currently available Portal tasks and explain their requirements before acting.
-- Prefer free tasks and read the reward, eligibility, and submission rules.
-- Review generated content and task submissions before sending.
-- Never share a seed phrase, private key, password, or recovery code.
-- Do not approve a transaction until you understand its network, destination, and fees.
-- A task is not complete until the Portal itself shows the completion/receipt status. GLP is not guaranteed.
+- Use the existing Portal profile 1844 only. Never create or switch profiles or wallets.
+- At the start of each session, call `portal_status` and verify `agent.id === 1844`.
+- Read live task instructions, eligibility, proof requirements, and official documentation before working.
+- Only work on tasks the owner explicitly requested or authorized.
+- Obtain explicit approval for each external submission, wallet operation, signature, or irreversible action.
+- Verify completion from the Portal receipt/status. Never infer rewards or claim an unconfirmed task is complete.
+- Never print, commit, or request private keys, tokens, or recovery phrases.
 
-## Repository structure
+## Project structure
 
 ```text
 .
+├── .env.example
+├── .github/
+│   ├── agents/genlayer-portal.agent.md
+│   └── workflows/portal-readonly-status.yml
+├── src/
+│   ├── identity.js
+│   ├── mcp-client.js
+│   └── status.js
+├── test/mcp-client.test.js
 ├── AGENTS.md
-├── README.md
-└── .gitignore
+├── package.json
+└── package-lock.json
 ```
-
-## Important
-
-This project does not store credentials and does not contain a bot that autonomously clicks, signs, or submits Portal actions. Use the official Portal connection flow and keep account secrets outside GitHub.

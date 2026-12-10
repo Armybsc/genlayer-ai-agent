@@ -3,6 +3,7 @@ name: GenLayer Portal agent 1844
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
   schedule:
     - cron: "0 1 * * *" # Daily at 08:00 WIB
@@ -16,179 +17,25 @@ concurrency:
 
 jobs:
   portal-status:
-    name: Verify saved agent profile and report Portal status
+    name: Test CLI and verify saved Portal profile 1844
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Read Portal instructions and call portal_status
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Verify Portal identity and print status
+        if: github.event_name != 'pull_request'
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
           GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          import sys
-          import urllib.request
-          import urllib.error
-
-          SKILL_URL = "https://points-admin.genlayer.foundation/skill.md"
-          MCP_URL = "https://points-admin.genlayer.foundation/api/v1/agents/mcp/"
-          EXPECTED_AGENT_ID = 1844
-
-          def fail(message):
-              print(f"::error::{message}")
-              raise SystemExit(1)
-
-          # Both existing credentials are injected from GitHub Actions Secrets. Never print either value.
-          token = os.environ.get("GENLAYER_AGENT_KEY", "").strip()
-          wallet_private_key = os.environ.get("GENLAYER_WALLET_PRIVATE_KEY", "").strip()
-          if not token:
-              fail("Missing Actions secret GENLAYER_AGENT_KEY. Configure the existing agent credential in the repository secret store.")
-          if not wallet_private_key:
-              fail("Missing Actions secret GENLAYER_WALLET_PRIVATE_KEY. Configure the existing wallet private key in the repository secret store; do not paste it into chat or commit it.")
-
-          try:
-              req = urllib.request.Request(
-                  SKILL_URL,
-                  headers={"User-Agent": "genlayer-portal-agent/1.0"}
-              )
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  skill = response.read().decode("utf-8")
-          except Exception as exc:
-              fail(f"Unable to fetch the Portal skill instructions: {type(exc).__name__}: {exc}")
-
-          if not skill.strip():
-              fail("Portal skill instructions were empty.")
-          print("===== points-admin.genlayer.foundation/skill.md =====")
-          print(skill)
-          print("===== end skill.md =====")
-
-          headers = {
-              "Authorization": "Bearer " + token,
-              "Content-Type": "application/json",
-              "Accept": "application/json, text/event-stream",
-              "User-Agent": "genlayer-portal-agent/1.0",
-          }
-          session_id = None
-          request_id = 0
-
-          def rpc(method, params=None, notification=False):
-              global session_id, request_id
-              payload = {"jsonrpc": "2.0", "method": method}
-              if params is not None:
-                  payload["params"] = params
-              if not notification:
-                  request_id += 1
-                  payload["id"] = request_id
-              request_headers = dict(headers)
-              if session_id:
-                  request_headers["Mcp-Session-Id"] = session_id
-              request = urllib.request.Request(
-                  MCP_URL,
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers=request_headers,
-                  method="POST",
-              )
-              try:
-                  with urllib.request.urlopen(request, timeout=45) as response:
-                      new_session_id = response.headers.get("Mcp-Session-Id")
-                      if new_session_id:
-                          session_id = new_session_id
-                      body = response.read().decode("utf-8")
-              except urllib.error.HTTPError as exc:
-                  fail(f"MCP {method} failed with HTTP {exc.code}. Check the existing profile credential and MCP access.")
-              except Exception as exc:
-                  fail(f"MCP {method} failed: {type(exc).__name__}: {exc}")
-
-              if notification:
-                  return {}
-              if not body.strip():
-                  fail(f"MCP {method} returned an empty response.")
-              if body.lstrip().startswith("data:"):
-                  parsed = None
-                  for line in body.splitlines():
-                      if line.startswith("data:"):
-                          event = line[5:].strip()
-                          if not event or event == "[DONE]":
-                              continue
-                          try:
-                              candidate = json.loads(event)
-                          except json.JSONDecodeError:
-                              continue
-                          if candidate.get("id") == request_id:
-                              parsed = candidate
-                  if parsed is None:
-                      fail(f"MCP {method} returned no matching JSON-RPC response.")
-                  result = parsed
-              else:
-                  try:
-                      result = json.loads(body)
-                  except json.JSONDecodeError:
-                      fail(f"MCP {method} returned invalid JSON.")
-              if result.get("error"):
-                  fail(f"MCP {method} returned a JSON-RPC error.")
-              return result.get("result", {})
-
-          rpc("initialize", {
-              "protocolVersion": "2025-03-26",
-              "capabilities": {},
-              "clientInfo": {
-                  "name": "genlayer-portal-agent-1844",
-                  "version": "1.0.0"
-              }
-          })
-          rpc("notifications/initialized", notification=True)
-
-          discovered = rpc("tools/list").get("tools", [])
-          portal_status_tool = next(
-              (tool for tool in discovered if tool.get("name") == "portal_status"),
-              None
-          )
-          if portal_status_tool is None:
-              fail("The live MCP server does not advertise portal_status; no other tool will be called.")
-
-          # Read-only call with empty arguments. No task, signing, or transaction action.
-          result = rpc("tools/call", {
-              "name": portal_status_tool["name"],
-              "arguments": {}
-          })
-          if result.get("isError"):
-              fail("portal_status reported an error.")
-
-          def collect_agent_ids(value):
-              found = []
-              if isinstance(value, dict):
-                  agent = value.get("agent")
-                  if isinstance(agent, dict) and agent.get("id") is not None:
-                      found.append(agent["id"])
-                  for key, item in value.items():
-                      if key in ("agent_id", "agentId"):
-                          found.append(item)
-                      elif key != "agent":
-                          found.extend(collect_agent_ids(item))
-              elif isinstance(value, list):
-                  for item in value:
-                      found.extend(collect_agent_ids(item))
-              return found
-
-          structured = result.get("structuredContent")
-          if structured is None:
-              structured = result.get("content", [])
-          ids = {str(item) for item in collect_agent_ids(structured)}
-          if ids != {str(EXPECTED_AGENT_ID)}:
-              fail("Agent identity mismatch: portal_status must return agent.id 1844 exactly. Stopping before any task action.")
-
-          print("===== portal_status (Agent ID 1844 verified) =====")
-          if isinstance(structured, dict):
-              report = {
-                  key: structured.get(key)
-                  for key in ("agent", "tasks", "recent_receipts", "receipts", "locked_tasks", "in_flight_attempt")
-                  if key in structured
-              }
-              print(json.dumps(report, indent=2, ensure_ascii=False))
-          else:
-              print(json.dumps(structured, indent=2, ensure_ascii=False))
-          print("===== end portal_status =====")
-          print("Read-only status check complete. No task action, signature, or transaction was submitted.")
-          PY
+          GENLAYER_MCP_URL: https://points-admin.genlayer.foundation/api/v1/agents/mcp/
+        run: npm run status

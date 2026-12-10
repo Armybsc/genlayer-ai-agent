@@ -1,39 +1,40 @@
 # GenLayer Portal Agent Setup
 
-This repository is a preparation scaffold. The official GenLayer Skills marketplace documents development, documentation, and validator-node plugins; it does not document a GitHub Actions runner for Portal task farming.
+This repository provides a Node.js 20+ read-only MCP status CLI and a GitHub agent profile for the owner's existing GenLayer Portal profile **1844**.
 
-## Connect the agent through the Portal
+## Credentials
 
-1. Open https://portal.genlayer.foundation/agents and sign in.
-2. Use the Portal's **Connect your agent** flow and copy its account-specific **Prompt Agent Instructions**.
-3. In the private session of the AI agent you intend to connect, paste those instructions and follow the agent's response.
-4. Return to the Portal and explicitly approve the pending connection. Confirm the agent appears under **Manage Agents**.
-5. In **Manage Agents**, use the Portal's **Link Agent Wallet** flow. Copy its account-specific prompt into the same private agent session and follow the instructions.
-6. Verify the displayed agent wallet address in the Portal before approving any wallet link or transaction.
+Configure these repository Actions secrets:
 
-Do not commit either Portal prompt to this repository or share it in public issues, logs, or chat.
+- `GENLAYER_AGENT_KEY`: Bearer credential for the authenticated Portal MCP connection.
+- `GENLAYER_WALLET_PRIVATE_KEY`: existing wallet private key. The status CLI checks only that it is configured; it never reads, transmits, prints, or uses its value.
 
-## About GitHub Actions Secrets
+Never paste either value into chat or commit it to Git.
 
-The following names may be present in this repository's Actions Secrets:
+## Verify locally
 
-- `GENLAYER_AGENT_KEY`
-- `GENLAYER_WALLET_PRIVATE_KEY`
+1. Install Node.js 20 or newer.
+2. Copy `.env.example` to `.env` and set the existing credentials locally.
+3. Install dependencies with `npm install`.
+4. Run `npm test`.
+5. Run `npm run status`.
 
-These names were suggested as placeholders, not confirmed official GenLayer variable names. The official skills marketplace README does not document either variable or a Portal task API that consumes them. No workflow in this repository reads these secrets. Do not add a workflow that exposes a raw private key to third-party actions, prints secrets, or signs/submits transactions automatically.
+The CLI connects to:
 
-If these secrets are not required by another verified integration, remove them from **Settings → Secrets and variables → Actions**. Never paste their values into chat or commit them.
+`https://points-admin.genlayer.foundation/api/v1/agents/mcp/`
 
-## Official GenLayer skills
+It initializes the MCP session, discovers the live tool list, finds `portal_status`, and calls it with empty arguments. It stops unless the returned `agent.id` is exactly `1844`.
 
-Marketplace: https://github.com/genlayerlabs/skills
+## GitHub Actions
 
-- `genlayer-dev`: intelligent-contract development, linting, direct tests, integration tests, and CLI workflows.
-- `genlayer-docs`: hosted documentation search.
-- `genlayernode`: validator-node setup on Linux.
+The workflow tests the CLI on pull requests. On pushes to `main`, manual dispatch, and the daily schedule, it runs the same status command after tests pass.
 
-These are not documented as a Portal task-farming runtime.
+Both secrets are supplied to the status step. The agent key authenticates the MCP request; the wallet secret is checked for presence only and is not used by this read-only workflow. No task is submitted and no transaction is signed.
 
-## Task and reward verification
+## GitHub agent profile
 
-Before a task, review its Portal instructions, eligibility, costs, and reward. Require human review before external submissions or on-chain actions. A task is complete only when the Portal displays its completion status or receipt; never infer GLP from an attempted action.
+The custom instructions are in `.github/agents/genlayer-portal.agent.md`. A compatible GitHub Copilot runtime must also be configured with the authenticated MCP connection. A repository secret alone does not create an interactive MCP connection.
+
+## Scope and safety
+
+This setup verifies the existing profile and reports the Portal status response. It does not autonomously claim tasks, submit proofs, connect wallets, or sign transactions. For task work, follow the live Portal task instructions, obtain approval for external or irreversible actions, and verify completion using the actual Portal receipt.
