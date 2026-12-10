@@ -3,6 +3,7 @@ name: GenLayer Portal agent 1844
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
   schedule:
     - cron: "0 1 * * *" # Daily at 08:00 WIB
@@ -16,7 +17,7 @@ concurrency:
 
 jobs:
   portal-status:
-    name: Verify saved Portal profile 1844
+    name: Test CLI and verify saved Portal profile 1844
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,6 +33,7 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Verify Portal identity and print status
+        if: github.event_name != 'pull_request'
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
           GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
