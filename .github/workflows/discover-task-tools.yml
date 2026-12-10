@@ -28,5 +28,5 @@ jobs:
       - name: Verify agent 1844 and discover live MCP task tools
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
-          GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
+          GENLAYER_MCP_URL: https://points-admin.genlayer.foundation/api/v1/agents/mcp/
         run: node src/discover-task-tools.js
