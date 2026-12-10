@@ -121,9 +121,7 @@ if (!wizardAttempt) {
   }
   const wizardId = Number(wizardAttempt.id);
   let verified = await call("wizard_attempt_status", { attempt_id: wizardId });
-  if (verified.status === "given") {
-    console.log("Wizard attempt " + wizardId + " already succeeded; no transaction needed.");
-  } else if (verified.status === "closed" || verified.status === "failed") {
+  if (!["signing", "submitted"].includes(verified.status)) {
     console.log("Wizard attempt " + wizardId + " is already terminal (" + verified.status + "); no duplicate sent.");
   } else {
     let txHash = verified.tx_hash || wizardAttempt.tx_hash || "";
@@ -138,10 +136,13 @@ if (!wizardAttempt) {
         faucetTool: "wizard_fund_wallet"
       });
       console.log("Wizard transaction submitted: " + txHash);
-    } else {
+      await call("wizard_submit_attempt", { attempt_id: wizardId, tx_hash: txHash });
+    } else if (verified.status === "signing") {
       console.log("Resuming existing Wizard transaction " + txHash + "; not sending a second write.");
+      await call("wizard_submit_attempt", { attempt_id: wizardId, tx_hash: txHash });
+    } else {
+      console.log("Wizard transaction is already submitted: " + txHash + "; not submitting it again.");
     }
-    await call("wizard_submit_attempt", { attempt_id: wizardId, tx_hash: txHash });
     await pollUntilTerminal("wizard_attempt_status", wizardId, ["signing", "submitted"], "Wizard");
   }
 }
