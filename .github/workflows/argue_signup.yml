@@ -2,12 +2,18 @@ name: Argue.fun signup verification text
 
 on:
   workflow_dispatch:
+    inputs:
+      post_url:
+        description: "Optional: public X post URL, only after the owner has published the verification text"
+        required: false
+        type: string
   push:
     branches:
       - main
     paths:
       - ".github/workflows/argue_signup.yml"
       - "src/argue-signup.js"
+      - "src/argue-signup-args.js"
       - "src/mcp-client.js"
 
 permissions:
@@ -34,7 +40,9 @@ jobs:
         run: npm ci
       - name: Run project tests
         run: npm test
-      - name: Verify Portal identity and retrieve Argue.fun signup text
+      - name: Verify Portal identity and run Argue.fun X verification step
         env:
           GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+          ARGUE_MCP_URL: ${{ secrets.ARGUE_MCP_URL }}
+          ARGUE_POST_URL: ${{ inputs.post_url }}
         run: node src/argue-signup.js
