@@ -8,6 +8,7 @@
   },
   "scripts": {
     "status": "node src/status.js",
-    "test": "node --test"
+    "test": "node --test",
+    "task-state": "node src/task-state.js"
   }
 }
