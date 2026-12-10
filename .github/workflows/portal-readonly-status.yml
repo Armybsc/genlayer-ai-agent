@@ -1,6 +1,8 @@
 name: Portal read-only status
 
 on:
+  schedule:
+    - cron: "0 1 * * *" # Daily at 08:00 WIB
   push:
     branches: [main]
   workflow_dispatch:
@@ -9,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: portal-readonly-status-${{ github.ref }}
+  group: portal-readonly-status-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
