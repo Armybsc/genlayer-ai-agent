@@ -54,14 +54,29 @@ export class McpClient {
     if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
 
     let response;
+    let requestUrl = this.url;
+    const configuredOrigin = new URL(this.url).origin;
     try {
-      response = await this.fetchImpl(this.url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(45000)
-      });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        response = await this.fetchImpl(requestUrl, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          redirect: "manual",
+          signal: AbortSignal.timeout(45000)
+        });
+        if (![301, 302, 303, 307, 308].includes(response.status)) break;
+        const location = response.headers.get("Location");
+        if (!location) throw new McpError("GenLayer MCP endpoint returned a redirect without a Location header.");
+        const nextUrl = new URL(location, requestUrl);
+        if (nextUrl.origin !== configuredOrigin) {
+          throw new McpError(`MCP endpoint redirects to ${nextUrl.hostname}; refusing to forward credentials to a different host.`);
+        }
+        if (attempt === 2) throw new McpError("GenLayer MCP endpoint exceeded the same-host redirect limit.");
+        requestUrl = nextUrl.toString();
+      }
     } catch (error) {
+      if (error instanceof McpError) throw error;
       throw new McpError(`Unable to reach GenLayer MCP endpoint: ${error.name || "NetworkError"}.`);
     }
 
