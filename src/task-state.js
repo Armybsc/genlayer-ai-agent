@@ -1,4 +1,4 @@
-const BASE = "https://portal-admin.genlayer.foundation/api/v1";
+const BASE = "https://points-admin.genlayer.foundation/api/v1";
 const token = process.env.GENLAYER_AGENT_KEY?.trim();
 if (!token) throw new Error("Missing GENLAYER_AGENT_KEY.");
 async function get(path) {
