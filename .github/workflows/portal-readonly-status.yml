@@ -1,6 +1,8 @@
 name: GenLayer Portal agent 1844
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 1 * * *" # Daily at 08:00 WIB
