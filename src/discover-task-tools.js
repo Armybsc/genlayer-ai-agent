@@ -43,3 +43,5 @@ console.log(JSON.stringify(tools.map(({ name, description, inputSchema }) => ({
   name, description, inputSchema
 })), null, 2));
 console.log("\nNo task tool was called and no wallet key was read or used.");
+
+// Read-only status refresh.
