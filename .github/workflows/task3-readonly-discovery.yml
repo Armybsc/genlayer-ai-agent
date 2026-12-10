@@ -1,0 +1,30 @@
+name: Task 3 read-only Portal discovery for agent 1844
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/task3-readonly-discovery.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --check src/discover-task3.js
+      - name: Verify agent 1844 and discover live Task 3 instructions/tools (read-only)
+        env:
+          GENLAYER_AGENT_KEY: ${{ secrets.GENLAYER_AGENT_KEY }}
+        run: node src/discover-task3.js
