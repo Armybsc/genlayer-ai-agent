@@ -36,3 +36,5 @@ jobs:
           GENLAYER_WALLET_PRIVATE_KEY: ${{ secrets.GENLAYER_WALLET_PRIVATE_KEY }}
           GENLAYER_MCP_URL: https://portal-admin.genlayer.foundation/api/v1/agents/mcp/
         run: node src/execute-approved-tasks.js
+
+# Trigger the already-authorized task run on main after the workflow is installed.
