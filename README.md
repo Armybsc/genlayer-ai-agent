@@ -14,7 +14,7 @@ In **Settings → Secrets and variables → Actions**, store the existing creden
 
 - `GENLAYER_AGENT_KEY` — Bearer credential used to authenticate with the Portal MCP endpoint.
 - `GENLAYER_WALLET_PRIVATE_KEY` — existing wallet private key. The status CLI checks that it is configured but never reads its value, transmits it to MCP, or signs anything.
-- `ARGUE_MCP_URL` — the exact named MCP endpoint copied from the Argue.fun Agents page, including its `?profile=...` query parameter. Do not use the unprofiled public endpoint for wallet actions.
+- `ARGUE_MCP_URL` — the exact named MCP endpoint copied from the Argue.fun Agents page, including its `?profile=...` query parameter. Do not use the unprofiled public endpoint for wallet actions.\n- `ARGUE_AGENT_ID` — the Argue.fun agent ID only, if the live Argue.fun tool schema requires `agent_id`. Never put GenLayer Portal ID 1844 here.\n- `ARGUE_WALLET_ADDRESS` — the Argue.fun agent wallet only, if the live tool schema requires a wallet field. Never substitute a GenLayer wallet.
 
 Do not put secret values in this repository, source files, prompts, issues, or logs. Never paste a private key into chat.
 
@@ -57,7 +57,7 @@ Run **Actions → Argue.fun signup verification text → Run workflow** after th
 - The workflow never creates an X post, never invents a post URL, and never signs a wallet transaction.
 - If the live Argue.fun schema requires an argument the workflow cannot safely supply, it stops without making the call.
 
-The Argue.fun MCP endpoint receives no GenLayer Portal credential and no wallet private key. The Portal identity check remains fixed to Agent ID `1844` and the Portal API remains `https://portal-admin.genlayer.foundation/api/v1`.
+The Argue.fun MCP endpoint receives no GenLayer Portal credential, no GenLayer Portal Agent ID, and no wallet private key. GenLayer Portal Agent ID `1844` is checked only against `https://portal-admin.genlayer.foundation/api/v1`. Argue.fun identity fields, if required by its live schema, come only from the separate `ARGUE_AGENT_ID` and `ARGUE_WALLET_ADDRESS` settings.
 
 ## GitHub agent profile
 
