@@ -30,7 +30,8 @@ for (const coin of config.coins) {
     continue;
   }
   const price = quote[config.currency || "usd"];
-  const change = quote.usd_24h_change ?? quote[config.currency || "usd"]_24h_change;
+  const currency = config.currency || "usd";
+  const change = quote[`${currency}_24h_change`];
   const pct = Number(change);
   if (!Number.isFinite(pct) || Math.abs(pct) < threshold) continue;
 
