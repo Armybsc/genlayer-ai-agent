@@ -1,0 +1,37 @@
+name: Argue.fun hosted wallet pairing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: argue-hosted-pairing-k3539x8v4x
+  cancel-in-progress: false
+
+jobs:
+  pair:
+    name: Pair the existing Argue.fun wallet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Pair through the named Argue.fun MCP profile
+        env:
+          ARGUE_CONNECT_CODE: ${{ secrets.ARGUE_CONNECT_CODE }}
+          ARGUE_SIGNER_PRIVATE_KEY: ${{ secrets.ARGUE_SIGNER_PRIVATE_KEY }}
+        run: node src/argue-connect.js
+      - name: Save returned wallet pairing data
+        if: success() && hashFiles('argue-state/wallet.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: argue-k3539x8v4x-wallet-state
+          path: argue-state/wallet.json
+          if-no-files-found: error
+          retention-days: 90
