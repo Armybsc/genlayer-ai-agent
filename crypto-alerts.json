@@ -1,0 +1,22 @@
+{
+  "currency": "usd",
+  "threshold_pct": 5,
+  "cooldown_hours": 6,
+  "coins": [
+    {
+      "id": "bitcoin",
+      "symbol": "BTC",
+      "name": "Bitcoin"
+    },
+    {
+      "id": "ethereum",
+      "symbol": "ETH",
+      "name": "Ethereum"
+    },
+    {
+      "id": "solana",
+      "symbol": "SOL",
+      "name": "Solana"
+    }
+  ]
+}
